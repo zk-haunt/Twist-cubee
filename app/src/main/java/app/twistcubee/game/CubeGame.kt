@@ -83,6 +83,7 @@ class CubeGame(private val listener: Listener) {
     private var screen = SCREEN_MENU
     private var locked = false
     private var animSpeed = SPEED_NORMAL
+    private var calmMotion = false
     private var colorsVersion = 1
     private var geometryVersion = 1
 
@@ -202,6 +203,13 @@ class CubeGame(private val listener: Listener) {
     fun setDensity(d: Float) = synchronized(lock) { density = d }
 
     fun setAnimSpeed(speed: Int) = synchronized(lock) { animSpeed = speed }
+
+    /**
+     * For e-ink screens, which smear while things move: no menu turntable, no celebration spin after
+     * a solve and no hint wiggle (the hinted layer still glows). Moves the player makes still animate
+     * at the chosen speed.
+     */
+    fun setCalmMotion(calm: Boolean) = synchronized(lock) { calmMotion = calm }
 
     fun setStyle(colors: IntArray, bodyColor: Int) = synchronized(lock) {
         for (i in 0 until 6) {
@@ -698,7 +706,7 @@ class CubeGame(private val listener: Listener) {
             velY *= decay
             if (hypot(velX, velY) < 20f * density) inertia = false
             active = true
-        } else if (screen == SCREEN_MENU && touchMode == T_NONE) {
+        } else if (screen == SCREEN_MENU && touchMode == T_NONE && !calmMotion) {
             // Turntable: spin about the cube's own (tilted) vertical axis. It eases to a stop after
             // a while without interaction so an idle menu stops rendering (and draining battery).
             val idle = (now - lastInteractionNs) / 1e9f
@@ -737,7 +745,7 @@ class CubeGame(private val listener: Listener) {
             active = true
         }
         if (!animActive && touchMode != T_LAYER) {
-            if (hintActive && touchMode == T_NONE) {
+            if (hintActive && touchMode == T_NONE && !calmMotion) {
                 // Nudge the hinted layer in its turning direction so the hint reads at a glance.
                 layerAxis = Move.axis(hintMove)
                 layerLo = Move.lo(hintMove)
@@ -942,9 +950,11 @@ class CubeGame(private val listener: Listener) {
         lastSolveTimed = timed
         lastSolveAssisted = assisted
         status = ST_FREE
-        spinActive = true
-        spinStartNs = System.nanoTime()
-        spinAngle = 0f
+        if (!calmMotion) {
+            spinActive = true
+            spinStartNs = System.nanoTime()
+            spinAngle = 0f
+        }
         emit(EV_SOLVED or EV_HUD)
     }
 

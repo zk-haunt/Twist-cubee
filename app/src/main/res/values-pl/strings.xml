@@ -125,7 +125,14 @@
     <string name="tiles_stickerless">Bez naklejek</string>
     <string name="tiles_stickers">Z naklejkami</string>
     <string name="settings_body">Korpus kostki</string>
-    <string name="settings_background">Tło</string>
+    <string name="settings_theme">Motyw</string>
+    <string-array name="theme_names">
+        <item>Ciemna noc</item>
+        <item>Czarny AMOLED</item>
+        <item>Jasny</item>
+        <item>Biały E-ink</item>
+        <item>Systemowy</item>
+    </string-array>
     <string name="settings_speed">Prędkość animacji</string>
     <string name="settings_inspection">15-sekundowa inspekcja</string>
     <string name="settings_sound">Efekty dźwiękowe</string>

@@ -119,7 +119,15 @@
     <string name="tiles_stickerless">Stickerless</string>
     <string name="tiles_stickers">Stickers</string>
     <string name="settings_body">Cube body</string>
-    <string name="settings_background">Background</string>
+    <string name="settings_theme">Theme</string>
+    <!-- Theme names, in saved order: Dark night, AMOLED black, Light, E-ink white, System. -->
+    <string-array name="theme_names">
+        <item>Dark night</item>
+        <item>AMOLED black</item>
+        <item>Light</item>
+        <item>E-ink white</item>
+        <item>System</item>
+    </string-array>
     <string name="settings_speed">Animation speed</string>
     <string name="settings_inspection">15-second inspection</string>
     <string name="settings_sound">Sound effects</string>

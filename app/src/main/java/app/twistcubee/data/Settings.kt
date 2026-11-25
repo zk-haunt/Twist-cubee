@@ -20,12 +20,12 @@ class Settings(context: Context) {
         set(v) = prefs.edit().putInt("tiles", v).apply()
 
     /**
-     * Index into [Palettes.BACKGROUNDS]. Up to 1.1.0 the "background" key indexed a different list
-     * (Midnight, Ocean, Plum, Graphite), so a new key is used and everyone upgrading starts on Dark
-     * night, the old Midnight.
+     * The app theme: one of the [Palettes] theme constants. Up to 1.1.0 the "background" key indexed
+     * a different list (Midnight, Ocean, Plum, Graphite), so a new key is used and everyone upgrading
+     * starts on Dark night, the old Midnight.
      */
-    var background: Int
-        get() = prefs.getInt("background_v2", 0).coerceIn(0, Palettes.BACKGROUNDS.size - 1)
+    var theme: Int
+        get() = prefs.getInt("background_v2", Palettes.DARK_NIGHT).coerceIn(0, Palettes.THEME_COUNT - 1)
         set(v) = prefs.edit().putInt("background_v2", v).remove("background").apply()
 
     /** 0 = slow, 1 = normal, 2 = fast, 3 = instant. */
@@ -78,9 +78,24 @@ object Palettes {
     val BODY_NAMES = arrayOf("Black", "Graphite", "White")
 
     /**
-     * Background gradients: top, bottom, glow behind the cube. The saved setting is an index, so
-     * new entries go at the end. AMOLED black and E-ink white are flat (no gradient, glow or
-     * dithering), so OLED pixels stay fully off and e-ink screens get clean white.
+     * App themes, as saved in [Settings.theme]. The saved value is an index, so new themes go at the
+     * end. The first four index [BACKGROUNDS]; SYSTEM picks Dark night or Light from the phone's dark
+     * mode. Names are in the theme_names string array, in the same order.
+     */
+    const val DARK_NIGHT = 0
+    const val AMOLED_BLACK = 1
+    const val LIGHT = 2
+    const val EINK_WHITE = 3
+    const val SYSTEM = 4
+    const val THEME_COUNT = 5
+
+    /** Order of the theme cards in Settings: the everyday choices, then the special screens. */
+    val THEME_ORDER = intArrayOf(SYSTEM, DARK_NIGHT, LIGHT, AMOLED_BLACK, EINK_WHITE)
+
+    /**
+     * Background gradients (top, bottom, glow behind the cube) for the themes above. AMOLED black
+     * and E-ink white are flat (no gradient, glow or dithering), so OLED pixels stay fully off and
+     * e-ink screens get clean white.
      */
     val BACKGROUNDS = arrayOf(
         intArrayOf(0x1A2238, 0x070A12, 0x0F2229),
@@ -88,7 +103,10 @@ object Palettes {
         intArrayOf(0xF2F4F8, 0xD9DEE6, 0x0A0A0A),
         intArrayOf(0xFFFFFF, 0xFFFFFF, 0x000000),
     )
-    val BACKGROUND_NAMES = arrayOf("Dark night", "AMOLED black", "Light", "E-ink white")
+
+    /** The background colors [theme] uses right now; [systemDark] is the phone's dark mode. */
+    fun background(theme: Int, systemDark: Boolean): IntArray =
+        BACKGROUNDS[if (theme == SYSTEM) (if (systemDark) DARK_NIGHT else LIGHT) else theme]
 
     /** How the app's own UI (text, panels, toolbar) is drawn over the background [colors]. */
     fun tone(colors: IntArray): Tone = when {
@@ -97,7 +115,8 @@ object Palettes {
         else -> Tone.DEFAULT
     }
 
-    private fun luminance(rgb: Int): Float =
+    /** Relative brightness of 0xRRGGBB, from 0 (black) to 1 (white). */
+    fun luminance(rgb: Int): Float =
         (0.2126f * (rgb shr 16 and 0xFF) + 0.7152f * (rgb shr 8 and 0xFF) + 0.0722f * (rgb and 0xFF)) / 255f
 }
 

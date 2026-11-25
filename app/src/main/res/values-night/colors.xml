@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- System theme in dark mode: the launch screen matches Dark night. -->
+    <color name="theme_system_bg">#FF070A12</color>
+</resources>

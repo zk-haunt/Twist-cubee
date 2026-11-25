@@ -31,6 +31,7 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.Space
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -137,6 +138,9 @@ class MainActivity : Activity(), CubeGame.Listener {
 
     /** UI colors for the current background; see [applyTone]. */
     private var tone = Tone.DEFAULT
+    private var shownSystemDark = false
+    private var launchThemeSynced = -1
+    private var panelRebuildPosted = false
     private var uiText = Color.WHITE
     private var uiTextSecondary = 0xB3FFFFFF.toInt()
     private var uiTextTertiary = 0x80FFFFFF.toInt()
@@ -179,11 +183,13 @@ class MainActivity : Activity(), CubeGame.Listener {
     // ------------------------------------------------------------------ lifecycle
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        settings = Settings(this)
+        // Open the window in the chosen theme's color, not the manifest's navy.
+        setTheme(windowTheme(settings.theme))
         super.onCreate(savedInstanceState)
         setupWindow()
         setContentView(R.layout.activity_main)
         density = resources.displayMetrics.density
-        settings = Settings(this)
         stats = Stats(this)
         saves = SaveStore(filesDir)
         sound = SoundFx(this)
@@ -237,6 +243,8 @@ class MainActivity : Activity(), CubeGame.Listener {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         applyOrientation()
+        // The System theme follows the phone's dark mode as it changes.
+        if (settings.theme == Palettes.SYSTEM && systemDark() != shownSystemDark) applySettings()
     }
 
     /** Pre-Android 13 back handling; API 33+ goes through [BackApi33] (predictive back). */
@@ -463,14 +471,47 @@ class MainActivity : Activity(), CubeGame.Listener {
     private fun applySettings() {
         game.setStyle(Palettes.SCHEMES[settings.palette], Palettes.BODIES[settings.body])
         game.setTileStyle(settings.tiles)
-        game.setBackground(Palettes.BACKGROUNDS[settings.background])
+        val background = backgroundColors()
+        game.setBackground(background)
         game.setAnimSpeed(settings.speed)
+        // E-ink screens smear while things move, so the scene only moves when the player moves it.
+        game.setCalmMotion(settings.theme == Palettes.EINK_WHITE)
         game.setInspection(settings.inspection)
         sound.enabled = settings.sound
         haptics.enabled = settings.haptics
         timerBox.visibility = if (settings.showTimer) View.VISIBLE else View.INVISIBLE
-        applyTone()
+        applyTone(background)
+        syncLaunchTheme()
         cubeView.requestRender()
+    }
+
+    private fun systemDark(): Boolean =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    /** Background colors for the chosen theme, with System resolved to Dark night or Light. */
+    private fun backgroundColors(): IntArray {
+        shownSystemDark = systemDark()
+        return Palettes.background(settings.theme, shownSystemDark)
+    }
+
+    /** Window theme (themes.xml) whose background color matches [theme]. */
+    private fun windowTheme(theme: Int): Int = when (theme) {
+        Palettes.AMOLED_BLACK -> R.style.Theme_TwistCubee_AmoledBlack
+        Palettes.LIGHT -> R.style.Theme_TwistCubee_Light
+        Palettes.EINK_WHITE -> R.style.Theme_TwistCubee_EinkWhite
+        Palettes.SYSTEM -> R.style.Theme_TwistCubee_System
+        else -> R.style.Theme_TwistCubee
+    }
+
+    /**
+     * Android 13+ remembers a theme for the launch screen, so the next start shows the chosen
+     * theme's color instead of the manifest's navy. Older versions always use the manifest theme.
+     */
+    private fun syncLaunchTheme() {
+        val theme = settings.theme
+        if (Build.VERSION.SDK_INT < 33 || theme == launchThemeSynced) return
+        splashScreen.setSplashScreenTheme(windowTheme(theme))
+        launchThemeSynced = theme
     }
 
     /**
@@ -478,8 +519,8 @@ class MainActivity : Activity(), CubeGame.Listener {
      * AMOLED black, and dark text on white surfaces on Light and E-ink white. Panel content is built
      * on open, so the builders read [tone] and the ui* colors themselves.
      */
-    private fun applyTone() {
-        val newTone = Palettes.tone(Palettes.BACKGROUNDS[settings.background])
+    private fun applyTone(background: IntArray) {
+        val newTone = Palettes.tone(background)
         val changed = newTone != tone
         tone = newTone
         val light = newTone == Tone.LIGHT
@@ -548,7 +589,7 @@ class MainActivity : Activity(), CubeGame.Listener {
         panelClose.imageTintList = iconTint
         updateSystemBars()
         // Picked from the open Settings panel: redraw its content in the new colors.
-        if (changed && panelOpen) handler.post { rebuildPanel() }
+        if (changed) requestPanelRebuild()
     }
 
     private fun byTone(default: Int, black: Int, light: Int): Int = when (tone) {
@@ -743,7 +784,8 @@ class MainActivity : Activity(), CubeGame.Listener {
             !timed -> getString(R.string.solved_free)
             else -> getString(R.string.solved_personal_best, TimerView.format(stats.bestMs(size)))
         }
-        confetti.burst(Palettes.SCHEMES[settings.palette])
+        // No confetti on e-ink, where it would only smear.
+        if (settings.theme != Palettes.EINK_WHITE) confetti.burst(confettiColors())
         solvedShowing = true
         updateBack()
         handler.postDelayed({
@@ -991,6 +1033,16 @@ class MainActivity : Activity(), CubeGame.Listener {
         panelLayer.animate().alpha(0f).setDuration(160).withEndAction { panelLayer.visibility = View.GONE }.start()
         updateBack()
         if (!inGame) updateMenu()
+    }
+
+    /** Rebuilds the open panel once, after the click that changed something has finished. */
+    private fun requestPanelRebuild() {
+        if (!panelOpen || panelRebuildPosted) return
+        panelRebuildPosted = true
+        handler.post {
+            panelRebuildPosted = false
+            rebuildPanel()
+        }
     }
 
     /** Re-creates the open panel's content in the current colors, keeping its scroll position. */
@@ -1248,12 +1300,21 @@ class MainActivity : Activity(), CubeGame.Listener {
             applySettings()
         })
 
-        c.addView(sectionLabel(R.string.settings_background))
-        // Two per row so the longer names ("AMOLED black") fit.
-        c.addView(previewRow(Palettes.BACKGROUNDS.size, settings.background, { Palettes.BACKGROUND_NAMES[it] }, {
-            gradientPreview(Palettes.BACKGROUNDS[it])
-        }, columns = 2) {
-            settings.background = it
+        c.addView(sectionLabel(R.string.settings_theme))
+        val order = Palettes.THEME_ORDER
+        val themeNames = resources.getStringArray(R.array.theme_names)
+        c.addView(previewRow(order.size, order.indexOf(settings.theme), { themeNames[order[it]] }, {
+            themePreview(order[it])
+        }, columns = 3) {
+            val theme = order[it]
+            val enteringEink = theme == Palettes.EINK_WHITE && settings.theme != Palettes.EINK_WHITE
+            settings.theme = theme
+            // E-ink screens smear during animation, so picking E-ink white also turns animations to
+            // Instant. The speed can still be changed back below.
+            if (enteringEink && settings.speed != CubeGame.SPEED_INSTANT) {
+                settings.speed = CubeGame.SPEED_INSTANT
+                requestPanelRebuild()
+            }
             applySettings()
         })
 
@@ -1346,7 +1407,8 @@ class MainActivity : Activity(), CubeGame.Listener {
                     textSize = 11f
                     gravity = Gravity.CENTER
                     setPadding(0, (6 * density).toInt(), 0, 0)
-                    maxLines = 1
+                    // Long names (Polish "Czarny AMOLED") wrap rather than clip.
+                    maxLines = 2
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             }
             items.add(item)
@@ -1355,23 +1417,56 @@ class MainActivity : Activity(), CubeGame.Listener {
                 for (other in items) other.isSelected = other === item
                 onSelect(i)
             }
-            row.addView(item, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+            // MATCH_PARENT height: every card in a row is as tall as the tallest one.
+            row.addView(item, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
                 if (i % columns > 0) marginStart = gap
+            })
+        }
+        // Keep the cards of a shorter last row the same width as the ones above. The filler must be
+        // MATCH_PARENT too: a LinearLayout only sizes a row to its tallest card when every child is.
+        repeat((columns - count % columns) % columns) {
+            row.addView(Space(this), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
+                marginStart = gap
             })
         }
         return grid
     }
 
+    private fun themePreview(theme: Int): View =
+        if (theme == Palettes.SYSTEM) systemPreview() else gradientPreview(Palettes.BACKGROUNDS[theme])
+
     private fun gradientPreview(colors: IntArray): View = View(this).apply {
-        background = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(0xFF000000.toInt() or colors[0], 0xFF000000.toInt() or colors[1]),
-        ).apply {
-            cornerRadius = 6 * density
-            // Outline so the flat AMOLED black and E-ink white swatches stand out from the card.
-            setStroke(density.toInt().coerceAtLeast(1), if (tone == Tone.LIGHT) 0x26000000 else 0x33FFFFFF)
-        }
+        background = swatch(colors, null)
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (38 * density).toInt())
+    }
+
+    /** The System theme's card: Dark night on the left, Light on the right. */
+    private fun systemPreview(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        val r = 6 * density
+        addView(View(context).apply {
+            background = swatch(Palettes.BACKGROUNDS[Palettes.DARK_NIGHT], floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r))
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        addView(View(context).apply {
+            background = swatch(Palettes.BACKGROUNDS[Palettes.LIGHT], floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f))
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (38 * density).toInt())
+    }
+
+    /** Background swatch; [radii] gives per-corner rounding, null rounds all corners. */
+    private fun swatch(colors: IntArray, radii: FloatArray?): GradientDrawable = GradientDrawable(
+        GradientDrawable.Orientation.TOP_BOTTOM,
+        intArrayOf(0xFF000000.toInt() or colors[0], 0xFF000000.toInt() or colors[1]),
+    ).apply {
+        if (radii != null) cornerRadii = radii else cornerRadius = 6 * density
+        // Outline so the flat AMOLED black and E-ink white swatches stand out from the card.
+        setStroke(density.toInt().coerceAtLeast(1), if (tone == Tone.LIGHT) 0x26000000 else 0x33FFFFFF)
+    }
+
+    /** The sticker colors for confetti, without the near-white ones that vanish on light themes. */
+    private fun confettiColors(): IntArray {
+        val scheme = Palettes.SCHEMES[settings.palette]
+        return if (tone == Tone.LIGHT) scheme.filter { Palettes.luminance(it) < 0.9f }.toIntArray() else scheme
     }
 
     private fun chipRow(labels: List<String>, selected: Int, onSelect: (Int) -> Unit): View {

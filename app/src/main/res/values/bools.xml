@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- System theme: dark status bar icons in light mode (values-night turns this off). -->
+    <bool name="theme_system_light_bars">true</bool>
+</resources>

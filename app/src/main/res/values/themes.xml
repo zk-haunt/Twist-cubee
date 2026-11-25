@@ -14,6 +14,33 @@
         <item name="android:alertDialogTheme">@style/Theme.TwistCubee.Dialog</item>
     </style>
 
+    <!-- Window themes for the other app themes (Theme.TwistCubee itself is Dark night). MainActivity
+         applies the chosen one before the window is created and, on Android 13+, also hands it to
+         the launch screen, so starting the app never flashes navy on a white or black theme. -->
+    <style name="Theme.TwistCubee.AmoledBlack">
+        <item name="android:windowBackground">@color/theme_amoled_black_bg</item>
+        <item name="android:colorBackground">@color/theme_amoled_black_bg</item>
+    </style>
+
+    <style name="Theme.TwistCubee.Light">
+        <item name="android:windowBackground">@color/theme_light_bg</item>
+        <item name="android:colorBackground">@color/theme_light_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.TwistCubee.EinkWhite">
+        <item name="android:windowBackground">@color/theme_eink_white_bg</item>
+        <item name="android:colorBackground">@color/theme_eink_white_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <!-- Follows the phone's dark mode: values-night swaps the color and the status bar icons. -->
+    <style name="Theme.TwistCubee.System">
+        <item name="android:windowBackground">@color/theme_system_bg</item>
+        <item name="android:colorBackground">@color/theme_system_bg</item>
+        <item name="android:windowLightStatusBar">@bool/theme_system_light_bars</item>
+    </style>
+
     <style name="Theme.TwistCubee.Dialog" parent="@android:style/Theme.Material.Dialog.Alert">
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:windowBackground">@drawable/bg_panel</item>
