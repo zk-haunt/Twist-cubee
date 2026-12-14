@@ -79,39 +79,45 @@ object Palettes {
 
     /**
      * App themes, as saved in [Settings.theme]. The saved value is an index, so new themes go at the
-     * end. The first four index [BACKGROUNDS]; SYSTEM picks Dark night or Light from the phone's dark
-     * mode. Names are in the theme_names string array, in the same order.
+     * end. SYSTEM shows Dark night or Light, following the phone's dark mode. Names are in the
+     * theme_names string array, in the same order.
      */
     const val DARK_NIGHT = 0
     const val AMOLED_BLACK = 1
     const val LIGHT = 2
     const val EINK_WHITE = 3
     const val SYSTEM = 4
-    const val THEME_COUNT = 5
-
-    /** Order of the theme cards in Settings: the everyday choices, then the special screens. */
-    val THEME_ORDER = intArrayOf(SYSTEM, DARK_NIGHT, LIGHT, AMOLED_BLACK, EINK_WHITE)
+    const val MIDNIGHT_BLACK = 5
+    const val THEME_COUNT = 6
 
     /**
-     * Background gradients (top, bottom, glow behind the cube) for the themes above. AMOLED black
-     * and E-ink white are flat (no gradient, glow or dithering), so OLED pixels stay fully off and
-     * e-ink screens get clean white.
+     * Order of the theme cards in Settings (3 per row): System and the two themes it switches
+     * between, then the black ones and E-ink white.
      */
-    val BACKGROUNDS = arrayOf(
-        intArrayOf(0x1A2238, 0x070A12, 0x0F2229),
-        intArrayOf(0x000000, 0x000000, 0x000000),
-        intArrayOf(0xF2F4F8, 0xD9DEE6, 0x0A0A0A),
-        intArrayOf(0xFFFFFF, 0xFFFFFF, 0x000000),
+    val THEME_ORDER = intArrayOf(SYSTEM, DARK_NIGHT, LIGHT, MIDNIGHT_BLACK, AMOLED_BLACK, EINK_WHITE)
+
+    /**
+     * Background gradient (top, bottom, glow behind the cube) of every theme except SYSTEM.
+     * Midnight black is near-black fading to pure black, between Dark night and AMOLED black.
+     * AMOLED black and E-ink white are flat (no gradient, glow or dithering), so OLED pixels stay
+     * fully off and e-ink screens get clean white.
+     */
+    val BACKGROUNDS = mapOf(
+        DARK_NIGHT to intArrayOf(0x1A2238, 0x070A12, 0x0F2229),
+        MIDNIGHT_BLACK to intArrayOf(0x15171D, 0x000000, 0x0B1518),
+        AMOLED_BLACK to intArrayOf(0x000000, 0x000000, 0x000000),
+        LIGHT to intArrayOf(0xF2F4F8, 0xD9DEE6, 0x0A0A0A),
+        EINK_WHITE to intArrayOf(0xFFFFFF, 0xFFFFFF, 0x000000),
     )
 
-    /** The background colors [theme] uses right now; [systemDark] is the phone's dark mode. */
-    fun background(theme: Int, systemDark: Boolean): IntArray =
-        BACKGROUNDS[if (theme == SYSTEM) (if (systemDark) DARK_NIGHT else LIGHT) else theme]
+    /** The theme shown for the saved [theme]: SYSTEM becomes Dark night or Light from [systemDark]. */
+    fun resolve(theme: Int, systemDark: Boolean): Int =
+        if (theme == SYSTEM) (if (systemDark) DARK_NIGHT else LIGHT) else theme
 
-    /** How the app's own UI (text, panels, toolbar) is drawn over the background [colors]. */
-    fun tone(colors: IntArray): Tone = when {
-        luminance(colors[0]) + luminance(colors[1]) > 1f -> Tone.LIGHT
-        colors.all { it == 0 } -> Tone.BLACK
+    /** How the app's own UI (text, panels, toolbar) is drawn on a resolved [theme]. */
+    fun tone(theme: Int): Tone = when (theme) {
+        MIDNIGHT_BLACK, AMOLED_BLACK -> Tone.BLACK
+        LIGHT, EINK_WHITE -> Tone.LIGHT
         else -> Tone.DEFAULT
     }
 
@@ -122,6 +128,7 @@ object Palettes {
 
 /**
  * DEFAULT: navy panels matching Dark night. BLACK: the same light-on-dark UI on pure black
- * surfaces (AMOLED black). LIGHT: dark text on white surfaces (Light and E-ink white).
+ * surfaces (Midnight black and AMOLED black). LIGHT: dark text on white surfaces (Light and E-ink
+ * white).
  */
 enum class Tone { DEFAULT, BLACK, LIGHT }

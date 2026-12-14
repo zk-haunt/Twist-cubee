@@ -132,6 +132,7 @@
         <item>Jasny</item>
         <item>Biały E-ink</item>
         <item>Systemowy</item>
+        <item>Nocna czerń</item>
     </string-array>
     <string name="settings_speed">Prędkość animacji</string>
     <string name="settings_inspection">15-sekundowa inspekcja</string>

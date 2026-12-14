@@ -17,6 +17,11 @@
     <!-- Window themes for the other app themes (Theme.TwistCubee itself is Dark night). MainActivity
          applies the chosen one before the window is created and, on Android 13+, also hands it to
          the launch screen, so starting the app never flashes navy on a white or black theme. -->
+    <style name="Theme.TwistCubee.MidnightBlack">
+        <item name="android:windowBackground">@color/theme_midnight_black_bg</item>
+        <item name="android:colorBackground">@color/theme_midnight_black_bg</item>
+    </style>
+
     <style name="Theme.TwistCubee.AmoledBlack">
         <item name="android:windowBackground">@color/theme_amoled_black_bg</item>
         <item name="android:colorBackground">@color/theme_amoled_black_bg</item>

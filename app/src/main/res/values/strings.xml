@@ -127,6 +127,7 @@
         <item>Light</item>
         <item>E-ink white</item>
         <item>System</item>
+        <item>Midnight black</item>
     </string-array>
     <string name="settings_speed">Animation speed</string>
     <string name="settings_inspection">15-second inspection</string>

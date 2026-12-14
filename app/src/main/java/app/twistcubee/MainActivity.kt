@@ -471,8 +471,8 @@ class MainActivity : Activity(), CubeGame.Listener {
     private fun applySettings() {
         game.setStyle(Palettes.SCHEMES[settings.palette], Palettes.BODIES[settings.body])
         game.setTileStyle(settings.tiles)
-        val background = backgroundColors()
-        game.setBackground(background)
+        val shown = shownTheme()
+        game.setBackground(Palettes.BACKGROUNDS.getValue(shown))
         game.setAnimSpeed(settings.speed)
         // E-ink screens smear while things move, so the scene only moves when the player moves it.
         game.setCalmMotion(settings.theme == Palettes.EINK_WHITE)
@@ -480,7 +480,7 @@ class MainActivity : Activity(), CubeGame.Listener {
         sound.enabled = settings.sound
         haptics.enabled = settings.haptics
         timerBox.visibility = if (settings.showTimer) View.VISIBLE else View.INVISIBLE
-        applyTone(background)
+        applyTone(Palettes.tone(shown))
         syncLaunchTheme()
         cubeView.requestRender()
     }
@@ -488,14 +488,15 @@ class MainActivity : Activity(), CubeGame.Listener {
     private fun systemDark(): Boolean =
         (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
-    /** Background colors for the chosen theme, with System resolved to Dark night or Light. */
-    private fun backgroundColors(): IntArray {
+    /** The theme to draw: the chosen one, with System resolved to Dark night or Light. */
+    private fun shownTheme(): Int {
         shownSystemDark = systemDark()
-        return Palettes.background(settings.theme, shownSystemDark)
+        return Palettes.resolve(settings.theme, shownSystemDark)
     }
 
     /** Window theme (themes.xml) whose background color matches [theme]. */
     private fun windowTheme(theme: Int): Int = when (theme) {
+        Palettes.MIDNIGHT_BLACK -> R.style.Theme_TwistCubee_MidnightBlack
         Palettes.AMOLED_BLACK -> R.style.Theme_TwistCubee_AmoledBlack
         Palettes.LIGHT -> R.style.Theme_TwistCubee_Light
         Palettes.EINK_WHITE -> R.style.Theme_TwistCubee_EinkWhite
@@ -516,11 +517,10 @@ class MainActivity : Activity(), CubeGame.Listener {
 
     /**
      * Colors the app's own UI for the background: navy surfaces on Dark night, pure black ones on
-     * AMOLED black, and dark text on white surfaces on Light and E-ink white. Panel content is built
-     * on open, so the builders read [tone] and the ui* colors themselves.
+     * Midnight black and AMOLED black, and dark text on white surfaces on Light and E-ink white.
+     * Panel content is built on open, so the builders read [tone] and the ui* colors themselves.
      */
-    private fun applyTone(background: IntArray) {
-        val newTone = Palettes.tone(background)
+    private fun applyTone(newTone: Tone) {
         val changed = newTone != tone
         tone = newTone
         val light = newTone == Tone.LIGHT
@@ -1433,7 +1433,7 @@ class MainActivity : Activity(), CubeGame.Listener {
     }
 
     private fun themePreview(theme: Int): View =
-        if (theme == Palettes.SYSTEM) systemPreview() else gradientPreview(Palettes.BACKGROUNDS[theme])
+        if (theme == Palettes.SYSTEM) systemPreview() else gradientPreview(Palettes.BACKGROUNDS.getValue(theme))
 
     private fun gradientPreview(colors: IntArray): View = View(this).apply {
         background = swatch(colors, null)
@@ -1445,10 +1445,10 @@ class MainActivity : Activity(), CubeGame.Listener {
         orientation = LinearLayout.HORIZONTAL
         val r = 6 * density
         addView(View(context).apply {
-            background = swatch(Palettes.BACKGROUNDS[Palettes.DARK_NIGHT], floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r))
+            background = swatch(Palettes.BACKGROUNDS.getValue(Palettes.DARK_NIGHT), floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r))
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         addView(View(context).apply {
-            background = swatch(Palettes.BACKGROUNDS[Palettes.LIGHT], floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f))
+            background = swatch(Palettes.BACKGROUNDS.getValue(Palettes.LIGHT), floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f))
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (38 * density).toInt())
     }

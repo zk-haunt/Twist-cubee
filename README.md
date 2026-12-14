@@ -35,7 +35,7 @@ Both are the same build signed with the same key, so you can switch between them
 - **Hints and auto-solve:** plain-word hints on 2×2 and 3×3 (*"Turn the green face clockwise"*),
   an optimal 2×2 solver and Kociemba's two-phase 3×3 solver. Bigger cubes rewind your moves.
 - **Customize Appearance:** stickerless or classic stickers, 4 color schemes (one color-blind friendly),
-  3 body colors, and 5 app themes: System, Dark night, Light, AMOLED black and E-ink white.
+  3 body colors, and 6 app themes: System, Dark night, Light, Midnight black, AMOLED black and E-ink white.
 - English and Polish, portrait and landscape, undo/redo, and autosave that survives crashes.
 
 ## Privacy

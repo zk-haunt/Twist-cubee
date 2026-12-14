@@ -26,7 +26,9 @@
     <!-- Light enough that an e-ink screen does not turn grey behind a panel. -->
     <color name="light_scrim">#40000000</color>
 
-    <!-- Window and launch-screen colors per app theme (Dark night uses bg_bottom). -->
+    <!-- Window and launch-screen colors per app theme (Dark night uses bg_bottom). Each is the
+         bottom of the theme's background gradient. -->
+    <color name="theme_midnight_black_bg">#FF000000</color>
     <color name="theme_amoled_black_bg">#FF000000</color>
     <color name="theme_light_bg">#FFF2F4F8</color>
     <color name="theme_eink_white_bg">#FFFFFFFF</color>
