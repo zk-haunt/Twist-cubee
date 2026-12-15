@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.format.DateUtils
 import android.view.Choreographer
 import android.view.ContextThemeWrapper
 import android.view.Gravity
@@ -76,6 +77,8 @@ class MainActivity : Activity(), CubeGame.Listener {
     private val hud = CubeGame.Hud()
     private val io: ExecutorService = Executors.newSingleThreadExecutor()
     private val saveCache = HashMap<Int, GameSave>()
+    /** Checkpoints per cube size, oldest first, read from disk once. */
+    private val checkpointCache = HashMap<Int, List<GameSave>>()
 
     private lateinit var root: FrameLayout
     private lateinit var menuLayer: View
@@ -97,6 +100,8 @@ class MainActivity : Activity(), CubeGame.Listener {
     private lateinit var sizeStrip: LinearLayout
     private lateinit var btnPlay: Button
     private lateinit var btnNew: Button
+    private lateinit var btnCheckpoints: Button
+    private lateinit var btnCheckpoint: ImageButton
     private lateinit var timerBox: View
     private lateinit var timerView: TimerView
     private lateinit var movesView: TextView
@@ -300,6 +305,8 @@ class MainActivity : Activity(), CubeGame.Listener {
         sizeStrip = findViewById(R.id.size_strip)
         btnPlay = findViewById(R.id.btn_play)
         btnNew = findViewById(R.id.btn_new)
+        btnCheckpoints = findViewById(R.id.btn_checkpoints)
+        btnCheckpoint = findViewById(R.id.btn_checkpoint)
         timerBox = findViewById(R.id.timer_box)
         timerView = findViewById(R.id.timer)
         movesView = findViewById(R.id.moves)
@@ -310,7 +317,7 @@ class MainActivity : Activity(), CubeGame.Listener {
         btnHint = findViewById(R.id.btn_hint)
         btnSolve = findViewById(R.id.btn_solve)
         btnLock = findViewById(R.id.btn_lock)
-        topIconButtons = listOf(findViewById<ImageButton>(R.id.btn_back), findViewById<ImageButton>(R.id.btn_view), btnLock)
+        topIconButtons = listOf(findViewById<ImageButton>(R.id.btn_back), findViewById<ImageButton>(R.id.btn_view), btnLock, btnCheckpoint)
         solvedLayer = findViewById(R.id.solved_layer)
         solvedCard = findViewById(R.id.solved_card)
         solvedTime = findViewById(R.id.solved_time)
@@ -326,7 +333,14 @@ class MainActivity : Activity(), CubeGame.Listener {
         panelClose = findViewById(R.id.panel_close)
 
         buildSizeStrip()
-        btnPlay.setOnClickListener { haptics.tap(); enterGame(newGame = !game.hasProgress()) }
+        btnPlay.setOnClickListener {
+            haptics.tap()
+            game.hud(hud)
+            // A game from a checkpoint is not continued from here: Checkpoints opens it again.
+            enterGame(newGame = !game.hasProgress() || hud.checkpointGame)
+        }
+        btnCheckpoints.setOnClickListener { haptics.tap(); openPanel(getString(R.string.checkpoints), ::buildCheckpoints) }
+        btnCheckpoint.setOnClickListener { saveCheckpoint() }
         btnNew.setOnClickListener { haptics.tap(); enterGame(newGame = game.hasProgress()) }
         findViewById<View>(R.id.btn_stats).setOnClickListener { haptics.tap(); openPanel(getString(R.string.stats), ::buildStats) }
         findViewById<View>(R.id.btn_settings).setOnClickListener { haptics.tap(); openPanel(getString(R.string.settings), ::buildSettings) }
@@ -549,6 +563,8 @@ class MainActivity : Activity(), CubeGame.Listener {
         }
         btnNew.setBackgroundResource(secondaryButtonBg)
         btnNew.setTextColor(uiText)
+        btnCheckpoints.setBackgroundResource(secondaryButtonBg)
+        btnCheckpoints.setTextColor(uiText)
         val icons = menuIcons as ViewGroup
         for (i in 0 until icons.childCount) {
             val item = icons.getChildAt(i) as TextView
@@ -666,6 +682,9 @@ class MainActivity : Activity(), CubeGame.Listener {
         setEnabled(btnHint, solverSize && !hud.solved && !busy)
         setEnabled(btnSolve, !hud.solved && !busy && !hud.solverBusy)
         btnLock.isActivated = hud.locked
+        setEnabled(btnCheckpoint, !hud.solved && hud.status != CubeGame.ST_SCRAMBLING && !hud.autoSolving && !hud.solverBusy)
+        // Games from a checkpoint are untimed: show only the move count.
+        timerView.visibility = if (hud.checkpointGame) View.GONE else View.VISIBLE
         btnLock.setImageResource(if (hud.locked) R.drawable.ic_lock else R.drawable.ic_lock_open)
         updateStatus()
         updateTimer()
@@ -762,6 +781,8 @@ class MainActivity : Activity(), CubeGame.Listener {
         val moves = game.lastSolveMoves
         val timed = game.lastSolveTimed
         val assisted = game.lastSolveAssisted
+        game.hud(hud)
+        val fromCheckpoint = hud.checkpointGame
         val ranked = timed && !assisted
         val newBest = ranked && stats.record(size, timeMs, moves)
         sound.solved()
@@ -780,6 +801,7 @@ class MainActivity : Activity(), CubeGame.Listener {
         }
         solvedBadge.text = when {
             newBest -> getString(R.string.solved_new_best)
+            fromCheckpoint -> getString(R.string.solved_checkpoint)
             assisted -> getString(R.string.solved_assisted)
             !timed -> getString(R.string.solved_free)
             else -> getString(R.string.solved_personal_best, TimerView.format(stats.bestMs(size)))
@@ -900,8 +922,17 @@ class MainActivity : Activity(), CubeGame.Listener {
             best > 0 -> stats.solves(size).let { resources.getQuantityString(R.plurals.best_format, it, TimerView.format(best), it) }
             else -> getString(R.string.no_solves)
         }
-        btnPlay.setText(if (progress) R.string.continue_game else R.string.play)
-        btnNew.setText(if (progress) R.string.new_game else R.string.free_play)
+        val fromCheckpoint = progress && hud.checkpointGame
+        if (fromCheckpoint) {
+            // An unfinished game from a checkpoint: New game, or pick a checkpoint again.
+            btnPlay.setText(R.string.new_game)
+            btnNew.visibility = View.GONE
+        } else {
+            btnPlay.setText(if (progress) R.string.continue_game else R.string.play)
+            btnNew.setText(if (progress) R.string.new_game else R.string.free_play)
+            btnNew.visibility = View.VISIBLE
+        }
+        btnCheckpoints.visibility = if (checkpoints(size).isEmpty()) View.GONE else View.VISIBLE
         for (i in 0 until sizeStrip.childCount) {
             val chip = sizeStrip.getChildAt(i)
             chip.isSelected = i + CubeGame.MIN_SIZE == size
@@ -1523,6 +1554,115 @@ class MainActivity : Activity(), CubeGame.Listener {
         row.addView(sw)
         row.setOnClickListener { sw.toggle() }
         return row
+    }
+
+    // ------------------------------------------------------------------ checkpoints
+
+    private fun checkpoints(n: Int): List<GameSave> = checkpointCache.getOrPut(n) { saves.loadCheckpoints(n) }
+
+    private fun storeCheckpoints(n: Int, list: List<GameSave>) {
+        checkpointCache[n] = list
+        io.execute { saves.saveCheckpoints(n, list) }
+    }
+
+    /** Saves the current position; the oldest checkpoint goes once there are too many. */
+    private fun saveCheckpoint() {
+        val cp = game.checkpoint() ?: return
+        haptics.tap()
+        storeCheckpoints(size, (checkpoints(size) + cp).takeLast(SaveStore.MAX_CHECKPOINTS))
+        showTransient(getString(R.string.status_checkpoint_saved))
+    }
+
+    /** The Checkpoints panel for the selected size, newest first. */
+    private fun buildCheckpoints(c: LinearLayout) {
+        c.addView(TextView(this).apply {
+            setTextAppearance(R.style.BodyText)
+            setTextColor(uiTextSecondary)
+            text = getString(R.string.checkpoints_note) // says 10: keep in step with MAX_CHECKPOINTS
+        })
+        for (cp in checkpoints(size).asReversed()) c.addView(checkpointRow(cp))
+    }
+
+    private fun checkpointRow(cp: GameSave): View {
+        val moves = resources.getQuantityString(R.plurals.moves_count, cp.user.size, cp.user.size)
+        val title = "${getString(R.string.size_format, cp.n)} · $moves"
+        val age = DateUtils.getRelativeTimeSpanString(cp.savedAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundResource(byTone(R.drawable.bg_link_row, R.drawable.bg_link_row, R.drawable.bg_link_row_light))
+            val h = (14 * density).toInt()
+            setPadding(h, (6 * density).toInt(), (4 * density).toInt(), (6 * density).toInt())
+            minimumHeight = (56 * density).toInt()
+            isClickable = true
+            isFocusable = true
+            contentDescription = "$title, $age"
+            setOnClickListener { haptics.tap(); playCheckpoint(cp) }
+        }
+        row.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_flag)
+            imageTintList = ColorStateList.valueOf(uiAccent)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams((22 * density).toInt(), (22 * density).toInt()))
+        row.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((14 * density).toInt(), 0, (8 * density).toInt(), 0)
+            addView(TextView(context).apply {
+                text = title
+                setTextColor(uiText)
+                textSize = 15f
+                maxLines = 1
+            })
+            addView(TextView(context).apply {
+                text = age
+                setTextColor(uiTextTertiary)
+                textSize = 12f
+            })
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(ImageButton(this).apply {
+            setImageResource(R.drawable.ic_close)
+            imageTintList = ColorStateList.valueOf(uiText)
+            alpha = 0.6f
+            setBackgroundResource(byTone(R.drawable.bg_bar_item, R.drawable.bg_bar_item, R.drawable.bg_bar_item_light))
+            val p = (12 * density).toInt()
+            setPadding(p, p, p, p)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = getString(R.string.checkpoint_delete)
+            setOnClickListener { haptics.tap(); deleteCheckpoint(cp) }
+        }, LinearLayout.LayoutParams((44 * density).toInt(), (44 * density).toInt()))
+        row.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = (8 * density).toInt()
+        }
+        return row
+    }
+
+    /** Plays from [cp], asking first if that would throw away a normal game in progress. */
+    private fun playCheckpoint(cp: GameSave) {
+        game.hud(hud)
+        if (game.hasProgress() && !hud.checkpointGame && hud.moves > 0) {
+            AlertDialog.Builder(this, dialogTheme())
+                .setTitle(R.string.checkpoint_replace_title)
+                .setMessage(R.string.checkpoint_replace_message)
+                .setPositiveButton(R.string.checkpoint_replace_ok) { _, _ -> startCheckpoint(cp) }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        } else {
+            startCheckpoint(cp)
+        }
+    }
+
+    private fun startCheckpoint(cp: GameSave) {
+        closePanel()
+        game.loadCheckpoint(cp)
+        saveAsync()
+        enterGame(newGame = false)
+    }
+
+    private fun deleteCheckpoint(cp: GameSave) {
+        val rest = checkpoints(size).filter { it !== cp }
+        storeCheckpoints(size, rest)
+        if (rest.isEmpty()) closePanel() else requestPanelRebuild()
+        updateMenu()
     }
 
     // ------------------------------------------------------------------ helpers

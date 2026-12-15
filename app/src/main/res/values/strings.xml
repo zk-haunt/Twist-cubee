@@ -100,6 +100,15 @@
     <string name="solved_detail">%1$s · %2$s</string>
     <string name="solved_new_best">NEW BEST TIME</string>
     <string name="solved_assisted">Solved with help · not ranked</string>
+    <string name="solved_checkpoint">From a checkpoint · not ranked</string>
+    <string name="checkpoint_save">Save checkpoint</string>
+    <string name="checkpoints">Checkpoints</string>
+    <string name="status_checkpoint_saved">Checkpoint saved</string>
+    <string name="checkpoint_delete">Delete checkpoint</string>
+    <string name="checkpoint_replace_title">Play from checkpoint?</string>
+    <string name="checkpoint_replace_message">This replaces your game in progress.</string>
+    <string name="checkpoint_replace_ok">Play it</string>
+    <string name="checkpoints_note">Tap a checkpoint to play from it. Games from a checkpoint have no timer and don\'t count toward your statistics. The newest 10 are kept for each size.</string>
     <string name="solved_free">Free play · not timed</string>
     <string name="solved_personal_best">Best %1$s</string>
 
@@ -152,5 +161,5 @@
     </plurals>
     <string name="stats_empty">No solves recorded yet.\nScramble a cube and beat the clock!</string>
 
-    <string name="help_text">• Drag across the cube to turn a layer. Flick for a quick turn.\n\n• Drag on the empty space around the cube to rotate the whole cube. Use two fingers anywhere to rotate, pinch to zoom, and twist to roll.\n\n• Double-tap the background, or tap the target icon, to reset the view.\n\n• The lock icon stops the cube from rotating by accident while you turn layers.\n\n• After a scramble, the timer starts with your first move and stops when every face is a single color. Turn on 15-second inspection in Settings to study the cube first.\n\n• Hint and Solve use a real solver on 2×2 and 3×3 cubes. On bigger cubes, Solve rewinds every move back to the start.\n\n• Undo and Redo step through your moves. Your progress on every cube size is saved automatically.</string>
+    <string name="help_text">• Drag across the cube to turn a layer. Flick for a quick turn.\n\n• Drag on the empty space around the cube to rotate the whole cube. Use two fingers anywhere to rotate, pinch to zoom, and twist to roll.\n\n• Double-tap the background, or tap the target icon, to reset the view.\n\n• The lock icon stops the cube from rotating by accident while you turn layers.\n\n• After a scramble, the timer starts with your first move and stops when every face is a single color. Turn on 15-second inspection in Settings to study the cube first.\n\n• Hint and Solve use a real solver on 2×2 and 3×3 cubes. On bigger cubes, Solve rewinds every move back to the start.\n\n• The flag icon saves a checkpoint of the current position. Pick it later from Checkpoints on the home screen to try another line from the same spot. Games from a checkpoint have no timer and are not ranked.\n\n• Undo and Redo step through your moves. Your progress on every cube size is saved automatically.</string>
 </resources>

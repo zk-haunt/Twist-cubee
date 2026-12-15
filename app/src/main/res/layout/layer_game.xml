@@ -69,12 +69,29 @@
             </LinearLayout>
         </FrameLayout>
 
-        <TextView
-            android:id="@+id/status"
-            style="@style/StatusPill"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="10dp"
-            android:visibility="invisible" />
+        <!-- Status pill in the middle, checkpoint button under the lock. The pill keeps clear of
+             the button with its side margins. -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp">
+
+            <TextView
+                android:id="@+id/status"
+                style="@style/StatusPill"
+                android:layout_gravity="center_horizontal|top"
+                android:layout_marginStart="60dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginEnd="60dp"
+                android:visibility="invisible" />
+
+            <ImageButton
+                android:id="@+id/btn_checkpoint"
+                style="@style/RoundIconButton"
+                android:layout_gravity="end|top"
+                android:contentDescription="@string/checkpoint_save"
+                android:src="@drawable/ic_flag" />
+        </FrameLayout>
     </LinearLayout>
 
     <LinearLayout

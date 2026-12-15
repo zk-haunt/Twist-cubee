@@ -1,0 +1,4 @@
+• Checkpoints: tap the flag under the lock to save a position, then play from it again via Checkpoints on the home screen. Games from a checkpoint have no timer and are not ranked. Thanks to Julian-Cove for the idea.
+• Two new themes: System (follows your phone's dark mode) and Midnight black.
+• E-ink white is calmer: instant turns, no confetti, no spinning menu cube.
+• No more navy flash when the app starts (Android 13+).

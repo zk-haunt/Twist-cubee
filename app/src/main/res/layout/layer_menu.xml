@@ -104,6 +104,14 @@
                 android:layout_marginTop="10dp"
                 android:text="@string/new_game" />
 
+            <!-- Shown when this size has saved checkpoints. -->
+            <Button
+                android:id="@+id/btn_checkpoints"
+                style="@style/SecondaryButton"
+                android:layout_marginTop="10dp"
+                android:text="@string/checkpoints"
+                android:visibility="gone" />
+
             <LinearLayout
                 android:id="@+id/menu_icons"
                 android:layout_width="wrap_content"

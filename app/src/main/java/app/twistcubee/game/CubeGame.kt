@@ -54,6 +54,8 @@ class CubeGame(private val listener: Listener) {
         var timerRunning = false
         var inspecting = false
         var locked = false
+        /** The game was started from a checkpoint: no timer, never ranked. */
+        var checkpointGame = false
         /** 3x3 hint: center color (solved-face index) of the face to turn, or -1. */
         var hintFaceColor = -1
         /** 3x3 hint direction as seen looking at that face: 0 = counter-clockwise, 1 = clockwise, 2 = half turn. */
@@ -80,6 +82,7 @@ class CubeGame(private val listener: Listener) {
 
     private var status = ST_FREE
     private var assisted = false
+    private var checkpointGame = false
     private var screen = SCREEN_MENU
     private var locked = false
     private var animSpeed = SPEED_NORMAL
@@ -332,6 +335,7 @@ class CubeGame(private val listener: Listener) {
         solvedMark = -1
         status = ST_FREE
         assisted = false
+        checkpointGame = false
         timerRunning = false
         timerAccumMs = 0L
         inspecting = false
@@ -345,6 +349,13 @@ class CubeGame(private val listener: Listener) {
             if (cube.isSolved) status = ST_FREE
             assisted = save.assisted
             timerAccumMs = save.elapsedMs
+            checkpointGame = save.checkpointGame
+            // A game from a checkpoint stays untimed and unranked, whatever was saved.
+            if (checkpointGame) {
+                status = ST_FREE
+                assisted = true
+                timerAccumMs = 0L
+            }
         }
         colorsVersion++
         resetHint()
@@ -375,7 +386,29 @@ class CubeGame(private val listener: Listener) {
             assisted = assisted,
             elapsedMs = elapsedMs(),
             solvedMark = solvedMark,
+            checkpointGame = checkpointGame,
         )
+
+    /**
+     * The current position as a checkpoint, or null when there is nothing worth saving (solved, or
+     * still scrambling or solving by itself).
+     */
+    fun checkpoint(): GameSave? = synchronized(lock) {
+        if (status == ST_SCRAMBLING || (queueActive && queueKind == K_SOLVE) || solverBusy) return@synchronized null
+        completeAll(System.nanoTime())
+        flush()
+        if (cube.isSolved) return@synchronized null
+        buildSave().copyForCheckpoint()
+    }
+
+    private fun GameSave.copyForCheckpoint() = GameSave(
+        n = n, colors = colors, scramble = scramble, user = user, redo = redo, status = ST_FREE,
+        assisted = true, elapsedMs = 0L, solvedMark = solvedMark, checkpointGame = true,
+        savedAt = System.currentTimeMillis(),
+    )
+
+    /** Starts playing from a saved checkpoint: untimed, and a solve from it is never ranked. */
+    fun loadCheckpoint(cp: GameSave) = load(cp.n, cp)
 
     fun hasProgress(): Boolean = synchronized(lock) { !cube.isSolved || status == ST_SCRAMBLING || status == ST_READY }
 
@@ -396,6 +429,7 @@ class CubeGame(private val listener: Listener) {
         out.timerRunning = timerRunning
         out.inspecting = inspecting
         out.locked = locked
+        out.checkpointGame = checkpointGame
         out.hintFaceColor = -1
         if (hintActive && n == 3) {
             val lo = Move.lo(hintMove)
@@ -480,6 +514,7 @@ class CubeGame(private val listener: Listener) {
         solvedMark = -1
         Scrambler.generate(n, rnd, scrambleMoves)
         assisted = false
+        checkpointGame = false
         timerRunning = false
         timerAccumMs = 0L
         resetHint()

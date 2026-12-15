@@ -12,4 +12,8 @@ class GameSave(
     val elapsedMs: Long,
     /** Index into [user] at which the cube was last solved, or -1 (use the whole history). */
     val solvedMark: Int,
+    /** The game was started from a checkpoint: untimed and never ranked. */
+    val checkpointGame: Boolean = false,
+    /** When a checkpoint was saved (System.currentTimeMillis), 0 for a normal save. */
+    val savedAt: Long = 0L,
 )

@@ -106,6 +106,15 @@
     <string name="solved_detail">%1$s · %2$s</string>
     <string name="solved_new_best">NOWY REKORD ŻYCIOWY</string>
     <string name="solved_assisted">Ułożona z pomocą · brak miejsca w rankingu</string>
+    <string name="solved_checkpoint">Z punktu kontrolnego · brak miejsca w rankingu</string>
+    <string name="checkpoint_save">Zapisz punkt kontrolny</string>
+    <string name="checkpoints">Punkty kontrolne</string>
+    <string name="status_checkpoint_saved">Zapisano punkt kontrolny</string>
+    <string name="checkpoint_delete">Usuń punkt kontrolny</string>
+    <string name="checkpoint_replace_title">Zagrać od punktu kontrolnego?</string>
+    <string name="checkpoint_replace_message">Twoja bieżąca gra zostanie zastąpiona.</string>
+    <string name="checkpoint_replace_ok">Zagraj</string>
+    <string name="checkpoints_note">Dotknij punktu kontrolnego, aby od niego zagrać. Gry z punktu kontrolnego nie mają stopera i nie liczą się do statystyk. Dla każdego rozmiaru zapisywanych jest 10 najnowszych.</string>
     <string name="solved_free">Gra swobodna · bez pomiaru czasu</string>
     <string name="solved_personal_best">Najlepszy %1$s</string>
 
@@ -159,5 +168,5 @@
     </plurals>
     <string name="stats_empty">Nie zarejestrowano jeszcze żadnych ułożeń.\nPomieszaj kostkę i pokonaj czas!</string>
 
-    <string name="help_text">• Przesuń palcem po kostce, aby obrócić warstwę. Szybkie machnięcie wykona gwałtowny obrót.\n\n• Przeciągaj palcem po pustej przestrzeni wokół kostki, aby obracać całą kostkę. Użyj dwóch palców w dowolnym miejscu, aby obracać widok, uszczypnij, aby przybliżyć, lub obróć dwoma palcami, aby przechylić kostkę.\n\n• Stuknij dwukrotnie w tło lub dotknij ikony celownika, aby zresetować widok.\n\n• Ikona kłódki blokuje obrót całej kostki, zapobiegając przypadkowym zmianom widoku podczas obracania warstw.\n\n• Po pomieszaniu stoper rusza wraz z Twoim pierwszym ruchem i zatrzymuje się, gdy każda ściana będzie miała jeden kolor. Włącz 15-sekundową inspekcję w Ustawieniach, aby najpierw przeanalizować układ kostki.\n\n• Funkcje „Podpowiedź” i „Rozwiąż” używają prawdziwego programu rozwiązującego (solvera) dla kostek 2×2 oraz 3×3. Przy większych kostkach funkcja „Rozwiąż” po prostu cofa po kolei każdy wykonany ruch do stanu początkowego.\n\n• Przyciski „Cofnij” i „Ponów” pozwalają na krokowe przeglądanie Twoich ruchów. Twój postęp dla każdego rozmiaru kostki jest zapisywany automatycznie.</string>
+    <string name="help_text">• Przesuń palcem po kostce, aby obrócić warstwę. Szybkie machnięcie wykona gwałtowny obrót.\n\n• Przeciągaj palcem po pustej przestrzeni wokół kostki, aby obracać całą kostkę. Użyj dwóch palców w dowolnym miejscu, aby obracać widok, uszczypnij, aby przybliżyć, lub obróć dwoma palcami, aby przechylić kostkę.\n\n• Stuknij dwukrotnie w tło lub dotknij ikony celownika, aby zresetować widok.\n\n• Ikona kłódki blokuje obrót całej kostki, zapobiegając przypadkowym zmianom widoku podczas obracania warstw.\n\n• Po pomieszaniu stoper rusza wraz z Twoim pierwszym ruchem i zatrzymuje się, gdy każda ściana będzie miała jeden kolor. Włącz 15-sekundową inspekcję w Ustawieniach, aby najpierw przeanalizować układ kostki.\n\n• Funkcje „Podpowiedź” i „Rozwiąż” używają prawdziwego programu rozwiązującego (solvera) dla kostek 2×2 oraz 3×3. Przy większych kostkach funkcja „Rozwiąż” po prostu cofa po kolei każdy wykonany ruch do stanu początkowego.\n\n• Ikona flagi zapisuje punkt kontrolny bieżącego układu. Wybierz go później z „Punktów kontrolnych” na ekranie głównym, aby spróbować innej drogi z tego samego miejsca. Gry z punktu kontrolnego nie mają stopera i nie liczą się do rankingu.\n\n• Przyciski „Cofnij” i „Ponów” pozwalają na krokowe przeglądanie Twoich ruchów. Twój postęp dla każdego rozmiaru kostki jest zapisywany automatycznie.</string>
 </resources>
